@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bu cu</title>
+  <!-- Tải Tailwind CSS qua CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter hỗ trợ tiếng Việt mượt mà -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Tùy chỉnh thanh cuộn và hiệu ứng chuyển tiếp nhẹ nhàng */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .option-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .option-card:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+    /* Thanh cuộn tinh tế cho danh sách câu hỏi nhanh */
+    .thin-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          T9
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Ôn Tập Tin Học 9
+          </h1>
+          <p class="text-xs text-slate-500">
+            Mô phỏng, sơ đồ tư duy, trình chiếu &amp; ứng dụng công nghệ số
+          </p>
+        </div>
+      </div>
+
+      <!-- Thống kê điểm số gọn gàng -->
+      <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-medium">
+        <span class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+          <span>Đúng:</span>
+          <strong id="stat-correct" class="font-bold">0</strong>
+        </span>
+        <span class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+          <span>Sai:</span>
+          <strong id="stat-wrong" class="font-bold">0</strong>
+        </span>
+        <span class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+          <span>Đã làm:</span>
+          <strong id="stat-answered" class="font-bold">0</strong>/<span id="stat-total">0</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Thanh tiến trình -->
+    <div class="w-full h-1.5 bg-slate-100 overflow-hidden">
+      <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <!-- Bảng điều khiển chế độ & bộ lọc -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Các chế độ luyện tập -->
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Chế độ luyện tập">
+          <button type="button" data-mode="all" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+            Tất cả câu hỏi
+          </button>
+          <button type="button" data-mode="mcq" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+            Trắc nghiệm (1–30)
+          </button>
+          <button type="button" data-mode="tf" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+            Đúng / Sai
+          </button>
+          <button type="button" data-mode="shuffle" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+            Đảo ngẫu nhiên
+          </button>
+        </div>
+
+        <!-- Bộ lọc trạng thái & thao tác -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-review-wrong" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer flex items-center gap-1.5">
+            <span>Xem lại câu sai</span>
+            <span id="wrong-badge" class="px-1.5 py-0.5 text-xs rounded-md bg-amber-200/80 text-amber-900 font-bold">0</span>
+          </button>
+          <button type="button" id="btn-reset" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition cursor-pointer">
+            Làm lại từ đầu
+          </button>
+        </div>
+      </div>
+
+      <!-- Khung thông báo trạng thái / xác nhận (thay thế alert/confirm) -->
+      <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 border"></div>
+
+      <!-- Thanh điều hướng nhanh số thứ tự câu hỏi -->
+      <div class="pt-1">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+          <span>Chọn nhanh câu hỏi:</span>
+          <span class="hidden sm:inline">Phím tắt: <strong>1–4 / A–D</strong> chọn đáp án • <strong>→ / Enter</strong> câu tiếp</span>
+        </div>
+        <div id="question-jumper" class="flex items-center gap-1.5 overflow-x-auto pb-2 thin-scrollbar"></div>
+      </div>
+    </section>
+
+    <!-- Khung hiển thị câu hỏi -->
+    <section id="quiz-card" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-xs">
+      <!-- Nội dung câu hỏi được render bằng JS -->
+    </section>
+
+    <!-- Nút điều hướng trước / sau -->
+    <div class="flex items-center justify-between gap-3 pt-1">
+      <button type="button" id="btn-prev" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+        ← Câu trước
+      </button>
+
+      <div class="text-xs sm:text-sm text-slate-500 font-medium">
+        Câu <span id="current-index-label" class="text-slate-900 font-bold">1</span> / <span id="filtered-count-label" class="font-semibold">1</span>
+      </div>
+
+      <button type="button" id="btn-next" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition shadow-xs cursor-pointer">
+        Câu tiếp →
+      </button>
+    </div>
+  </main>
+
+  <!-- Chân trang ngắn gọn -->
+  <footer class="border-t border-slate-200 bg-white py-4 mt-8">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-500">
+      :3 nhìn gì heheee :3
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Ngân hàng câu hỏi Tin học 9 được tóm lược và diễn giải rõ ràng dựa trên đề ôn tập:
+     * - Phần Trắc nghiệm (Câu 1 -> Câu 30)
+     * - Phần Đúng / Sai (Câu 1 -> Câu 3, mỗi câu gồm 4 nhận định a, b, c, d)
+     */
+    const QUESTION_BANK = [
+      // ==================== PHẦN TRẮC NGHIỆM (1 - 30) ====================
+      {
+        id: 'mcq-1',
+        code: 'Câu 1',
+        type: 'mcq',
+        topic: 'Ứng dụng công nghệ số',
+        prompt: 'Thiết bị bay không người lái (UAV/Drone) tích hợp bộ xử lý dùng để gieo hạt, phun thuốc bảo vệ thực vật thường phục vụ lĩnh vực nào?',
+        options: [
+          'Giao thông vận tải',
+          'Sinh học phân tử',
+          'Nông nghiệp thông minh',
+          'Công nghiệp nặng'
+        ],
+        answerIndex: 2,
+        explanation: 'Thiết bị bay không người lái hỗ trợ phun thuốc, gieo hạt, giám sát mùa màng là ứng dụng tiêu biểu của công nghệ kỹ thuật số trong nông nghiệp.'
+      },
+      {
+        id: 'mcq-2',
+        code: 'Câu 2',
+        type: 'mcq',
+        topic: 'Nguồn thông tin trên Internet',
+        prompt: 'Trong các cơ quan báo chí điện tử dưới đây, trang tin nào trực thuộc Bộ Thông tin và Truyền thông Việt Nam?',
+        options: [
+          'Báo Đời sống & Pháp luật',
+          'VietNamNet',
+          'VTC News',
+          'VnExpress'
+        ],
+        answerIndex: 1,
+        explanation: 'VietNamNet là báo điện tử trực thuộc Bộ Thông tin và Truyền thông.'
+      },
+      {
+        id: 'mcq-3',
+        code: 'Câu 3',
+        type: 'mcq',
+        topic: 'Độ tin cậy của thông tin',
+        prompt: 'Nguồn tài liệu nào thường có mức độ tin cậy cao nhất khi học tập kiến thức chuẩn trên lớp?',
+        options: [
+          'Nhận định truyền miệng từ người quen',
+          'Sách tham khảo trôi nổi chưa rõ nguồn kiểm duyệt',
+          'Bài đăng chia sẻ cá nhân trên mạng xã hội',
+          'Sách giáo khoa do Nhà xuất bản Giáo dục Việt Nam phát hành'
+        ],
+        answerIndex: 3,
+        explanation: 'Sách giáo khoa của NXB Giáo dục Việt Nam được biên soạn, thẩm định theo chương trình chuẩn nên có độ tin cậy cao cho việc học tập.'
+      },
+      {
+        id: 'mcq-4',
+        code: 'Câu 4',
+        type: 'mcq',
+        topic: 'Tác động của công nghệ số',
+        prompt: 'Trường hợp nào thể hiện sự phụ thuộc quá mức vào công nghệ số cho các nhu cầu học tập đơn giản?',
+        options: [
+          'Lộ thông tin tài khoản ngân hàng gây thất thoát tiền',
+          'Bị lừa đảo trực tuyến qua tin nhắn giả mạo',
+          'Ngại tự suy nghĩ, giao toàn bộ bài tập đơn giản cho trí tuệ nhân tạo làm hộ',
+          'Khí thải công nghiệp làm tăng ô nhiễm môi trường'
+        ],
+        answerIndex: 2,
+        explanation: 'Việc ỷ lại hoàn toàn vào AI cho các bài tập cơ bản khiến người học giảm khả năng tư duy độc lập và tự giải quyết vấn đề.'
+      },
+      {
+        id: 'mcq-5',
+        code: 'Câu 5',
+        type: 'mcq',
+        topic: 'Phần mềm mô phỏng',
+        prompt: 'Địa chỉ web nào sau đây là công cụ trực tuyến hỗ trợ mô phỏng pha trộn màu sắc?',
+        options: [
+          'https://mixcolors.com.',
+          'https://simulatecolors.com.',
+          'https://colors.com.',
+          'https://trycolors.com'
+        ],
+        answerIndex: 3,
+        explanation: 'TryColors (trycolors.com) là công cụ trực tuyến trực quan giúp thử nghiệm pha màu và quan sát kết quả phối màu.'
+      },
+      {
+        id: 'mcq-6',
+        code: 'Câu 6',
+        type: 'mcq',
+        topic: 'Mô phỏng khoa học',
+        prompt: 'Ứng dụng mô phỏng phân tử trực tuyến tại địa chỉ physics.weber.edu/schroeder/md giúp người học khám phá điều gì?',
+        options: [
+          'Chạy thử thuật toán sơ đồ khối trước khi viết mã lệnh',
+          'Thực hiện các bài thí nghiệm vật lý quang học – điện học',
+          'Đề xuất phương án giảm ùn tắc giao thông đô thị',
+          'Quan sát chuyển động và tương tác của các phân tử trong các điều kiện khác nhau'
+        ],
+        answerIndex: 3,
+        explanation: 'Mô phỏng Molecular Dynamics (MD) cho phép thay đổi nhiệt độ, va chạm để quan sát cách các phân tử chuyển động và tương tác.'
+      },
+      {
+        id: 'mcq-7',
+        code: 'Câu 7',
+        type: 'mcq',
+        topic: 'Hệ màu RGB',
+        prompt: 'Trong hệ màu cộng RGB, trộn ánh sáng màu lam (Blue) với màu đỏ (Red) sẽ tạo ra màu nào?',
+        options: [
+          'Màu vàng (Yellow)',
+          'Màu hồng sẫm / tím đỏ (Magenta)',
+          'Màu xanh lơ (Cyan)',
+          'Màu da cam (Orange)'
+        ],
+        answerIndex: 1,
+        explanation: 'Trong hệ màu RGB: Red + Blue tạo ra Magenta (hồng sẫm/tím đỏ); Red + Green tạo Yellow; Green + Blue tạo Cyan.'
+      },
+      {
+        id: 'mcq-8',
+        code: 'Câu 8',
+        type: 'mcq',
+        topic: 'Phòng thí nghiệm ảo',
+        prompt: 'Labster là nền tảng phòng thí nghiệm ảo nổi tiếng hỗ trợ thực hành mô phỏng chủ yếu ở các môn nào?',
+        options: [
+          'Vật lí, Hóa học và Sinh học',
+          'Toán học, Vật lí và Hóa học',
+          'Toán học, Hóa học và Sinh học',
+          'Vật lí, Hóa học và Thiên văn học'
+        ],
+        answerIndex: 0,
+        explanation: 'Labster cung cấp nhiều kịch bản thí nghiệm ảo tương tác cao cho Vật lí, Hóa học và Sinh học.'
+      },
+      {
+        id: 'mcq-9',
+        code: 'Câu 9',
+        type: 'mcq',
+        topic: 'Hệ màu CMYK',
+        prompt: 'Trong nguyên lý pha màu mực in (hệ màu trừ CMYK), màu đen (Black) thường được tạo thành từ tổ hợp màu nào?',
+        options: [
+          'Đỏ (Red) + Lam (Blue) + Lục (Green)',
+          'Xanh lơ (Cyan) + Đỏ (Red) + Vàng (Yellow)',
+          'Vàng (Yellow) + Xanh lơ (Cyan) + Hồng sẫm (Magenta)',
+          'Hồng sẫm (Magenta) + Đỏ (Red) + Lam (Blue)'
+        ],
+        answerIndex: 2,
+        explanation: 'Trong mô hình màu in trừ (CMY), kết hợp Cyan, Magenta và Yellow hấp thụ phần lớn ánh sáng tạo ra sắc đen/sẫm (thực tế máy in còn dùng thêm mực đen K).'
+      },
+      {
+        id: 'mcq-10',
+        code: 'Câu 10',
+        type: 'mcq',
+        topic: 'Hợp tác trực tuyến',
+        prompt: 'Hình thức nào giúp các thành viên nhóm phối hợp linh hoạt và đồng bộ nhất khi làm việc với sơ đồ tư duy hoặc bài trình chiếu?',
+        options: [
+          'Chỉ gửi tệp để các thành viên xem lại',
+          'Chia sẻ tệp trực tuyến để cộng tác và cập nhật theo thời gian thực',
+          'Chỉ cho phép một người duy nhất chỉnh sửa toàn bộ nội dung',
+          'Chỉ trình bày trực tiếp mà không chia sẻ tài liệu'
+        ],
+        answerIndex: 1,
+        explanation: 'Chia sẻ trực tuyến cho phép nhóm cùng theo dõi thay đổi và phối hợp chỉnh sửa kịp thời theo thời gian thực.'
+      },
+      {
+        id: 'mcq-11',
+        code: 'Câu 11',
+        type: 'mcq',
+        topic: 'Phần mềm trình chiếu',
+        prompt: 'Phần mềm nào trong bộ Microsoft Office chuyên dùng để thiết kế và trình bày slide thông tin?',
+        options: [
+          'Microsoft Word',
+          'Microsoft Outlook',
+          'Microsoft PowerPoint',
+          'Microsoft OneNote'
+        ],
+        answerIndex: 2,
+        explanation: 'Microsoft PowerPoint là phần mềm chuyên dụng để tạo bài trình chiếu dạng trang chiếu (slide).'
+      },
+      {
+        id: 'mcq-12',
+        code: 'Câu 12',
+        type: 'mcq',
+        topic: 'Sơ đồ trực quan',
+        prompt: 'Khi cần thể hiện chuỗi sự kiện hoặc giai đoạn phát triển theo trình tự thời gian lịch sử, loại sơ đồ nào phù hợp nhất?',
+        options: [
+          'Sơ đồ dòng thời gian (Timeline)',
+          'Sơ đồ quy trình',
+          'Sơ đồ vòng đời',
+          'Sơ đồ luồng dữ liệu'
+        ],
+        answerIndex: 0,
+        explanation: 'Sơ đồ dòng thời gian giúp sắp xếp mốc thời gian và diễn biến lịch sử mạch lạc, dễ theo dõi.'
+      },
+      {
+        id: 'mcq-13',
+        code: 'Câu 13',
+        type: 'mcq',
+        topic: 'Đính kèm dữ liệu vào sơ đồ tư duy',
+        prompt: 'Khi lập sơ đồ tư duy về Chiến tranh thế giới thứ hai (1939–1945), ở nhánh "Nguyên nhân", dạng dữ liệu nào phù hợp để diễn giải chi tiết ý?',
+        options: [
+          'Hình ảnh minh họa',
+          'Tệp video',
+          'Văn bản ghi chú / tài liệu',
+          'Bảng tính số liệu'
+        ],
+        answerIndex: 2,
+        explanation: 'Văn bản phù hợp để trình bày rõ ràng, chi tiết các luận điểm về nguyên nhân lịch sử trong nhánh sơ đồ tư duy.'
+      },
+      {
+        id: 'mcq-14',
+        code: 'Câu 14',
+        type: 'mcq',
+        topic: 'Phần mềm sơ đồ tư duy',
+        prompt: 'Phần mềm nào dưới đây là công cụ tạo sơ đồ tư duy?',
+        options: [
+          'TypingMaster',
+          'MindMaple Lite',
+          'Microsoft Excel',
+          'Scratch'
+        ],
+        answerIndex: 1,
+        explanation: 'MindMaple Lite là phần mềm hỗ trợ tạo và chỉnh sửa sơ đồ tư duy; TypingMaster luyện gõ phím, Excel là bảng tính, Scratch lập trình trực quan.'
+      },
+      {
+        id: 'mcq-15',
+        code: 'Câu 15',
+        type: 'mcq',
+        topic: 'Phần mềm mô phỏng',
+        prompt: 'Phần mềm nào dùng để mô phỏng luồng phương tiện và các tình huống giao thông?',
+        options: [
+          'ChemLab',
+          'Crocodile Physics',
+          'Traffic Simulation',
+          'GeoGebra'
+        ],
+        answerIndex: 2,
+        explanation: 'Traffic Simulation chuyên mô phỏng dòng xe và tình huống giao thông; ChemLab thiên về hóa học, GeoGebra thiên về toán/hình học.'
+      },
+      {
+        id: 'mcq-16',
+        code: 'Câu 16',
+        type: 'mcq',
+        topic: 'Phần mềm TryColors',
+        prompt: 'Công cụ TryColors mang lại lợi ích nổi bật nào cho người dùng?',
+        options: [
+          'Hỗ trợ pha trộn và quan sát màu sắc trực quan, thuận tiện',
+          'Mô phỏng dòng xe lưu thông trên đường',
+          'Chạy thử thuật toán lập trình',
+          'Vẽ đồ thị hàm số toán học'
+        ],
+        answerIndex: 0,
+        explanation: 'TryColors giúp người dùng thử nghiệm pha màu và nhận biết sự biến đổi màu sắc dễ dàng.'
+      },
+      {
+        id: 'mcq-17',
+        code: 'Câu 17',
+        type: 'mcq',
+        topic: 'Phần mềm mô phỏng',
+        prompt: 'Phần mềm ChemLab mô phỏng thí nghiệm thuộc lĩnh vực khoa học nào?',
+        options: [
+          'Hóa học',
+          'Sinh học',
+          'Vật lí',
+          'Hình học'
+        ],
+        answerIndex: 0,
+        explanation: 'ChemLab (Chemistry Lab) là phần mềm mô phỏng các thí nghiệm và dụng cụ trong môn Hóa học.'
+      },
+      {
+        id: 'mcq-18',
+        code: 'Câu 18',
+        type: 'mcq',
+        topic: 'Phần mềm GeoGebra',
+        prompt: 'GeoGebra hỗ trợ mạnh mẽ nhất cho việc học tập và khám phá lĩnh vực nào?',
+        options: [
+          'Lập trình hệ thống',
+          'Hình học và toán học',
+          'Vật lí hạt nhân',
+          'Hóa hữu cơ'
+        ],
+        answerIndex: 1,
+        explanation: 'GeoGebra là phần mềm toán học động nổi tiếng, hỗ trợ trực quan hóa hình học, đại số, đồ thị và toán học.'
+      },
+      {
+        id: 'mcq-19',
+        code: 'Câu 19',
+        type: 'mcq',
+        topic: 'Mô phỏng thí nghiệm Vật lí',
+        prompt: 'Khi lắp mạch điện để đo cường độ dòng điện, ampe kế cần được mắc như thế nào với đoạn mạch cần đo?',
+        options: [
+          'Mắc song song với đoạn mạch cần đo',
+          'Mắc nối tiếp với đoạn mạch cần đo',
+          'Mắc song song với nguồn điện',
+          'Mắc thẳng vào hai cực nguồn điện không qua tải'
+        ],
+        answerIndex: 1,
+        explanation: 'Ampe kế có điện trở nhỏ nên luôn được mắc nối tiếp với đoạn mạch cần đo cường độ dòng điện.'
+      },
+      {
+        id: 'mcq-20',
+        code: 'Câu 20',
+        type: 'mcq',
+        topic: 'Chuyển hóa năng lượng',
+        prompt: 'Trong mô phỏng chuyển hóa năng lượng, thiết bị nào biến đổi quang năng (ánh sáng mặt trời) thành điện năng?',
+        options: [
+          'Quạt điện',
+          'Máy phát điện cơ học',
+          'Pin mặt trời',
+          'Bóng đèn compact'
+        ],
+        answerIndex: 2,
+        explanation: 'Pin mặt trời (tế bào quang điện) chuyển hóa trực tiếp năng lượng ánh sáng thành điện năng.'
+      },
+      {
+        id: 'mcq-21',
+        code: 'Câu 21',
+        type: 'mcq',
+        topic: 'Tỉ lệ vàng trong hình học',
+        prompt: 'Tỉ lệ vàng xuất hiện trong cấu trúc ngôi sao năm cánh liên quan đến đặc điểm nào?',
+        options: [
+          'Tính đối xứng của hình ngôi sao năm cánh',
+          'Tỉ lệ độ dài các đoạn thẳng giao cắt nhau theo tỉ lệ vàng',
+          'Tất cả các góc trong ngôi sao đều bằng nhau',
+          'Tất cả các cạnh của ngôi sao đều bằng nhau'
+        ],
+        answerIndex: 1,
+        explanation: 'Trong ngôi sao năm cánh đều (pentagram), tỉ số giữa độ dài các đoạn thẳng tạo bởi giao điểm các đường chéo xấp xỉ tỉ lệ vàng (~1,618).'
+      },
+      {
+        id: 'mcq-22',
+        code: 'Câu 22',
+        type: 'mcq',
+        topic: 'Năng lượng tái tạo & không tái tạo',
+        prompt: 'Nguồn năng lượng nào sau đây KHÔNG thuộc nhóm năng lượng tái tạo?',
+        options: [
+          'Ánh sáng mặt trời',
+          'Sức gió',
+          'Sức người đạp xe',
+          'Nhiệt năng từ than đá'
+        ],
+        answerIndex: 3,
+        explanation: 'Than đá là nhiên liệu hóa thạch hình thành qua hàng triệu năm, có trữ lượng hữu hạn nên không phải nguồn năng lượng tái tạo.'
+      },
+      {
+        id: 'mcq-23',
+        code: 'Câu 23',
+        type: 'mcq',
+        topic: 'Thiết kế sơ đồ tư duy',
+        prompt: 'Để xây dựng sơ đồ tư duy rõ ràng, hiệu quả, người làm cần chú ý yếu tố nào?',
+        options: [
+          'Chỉ dùng chữ viết, bỏ qua hình ảnh và phân nhánh',
+          'Tránh hoàn toàn việc dùng màu sắc',
+          'Kết hợp hình ảnh chất lượng tốt và sắp xếp bố cục hợp lý',
+          'Chỉ dùng sơ đồ tư duy khi làm việc một mình'
+        ],
+        answerIndex: 2,
+        explanation: 'Sơ đồ tư duy hiệu quả nhờ bố cục khoa học, phân cấp rõ ràng, màu sắc hợp lý và hình ảnh minh họa sinh động.'
+      },
+      {
+        id: 'mcq-24',
+        code: 'Câu 24',
+        type: 'mcq',
+        topic: 'Bài trình chiếu trong làm việc nhóm',
+        prompt: 'Khi làm việc nhóm, bài trình chiếu mang lại lợi ích chính nào?',
+        options: [
+          'Tự động sinh ra toàn bộ nội dung mà không cần soạn',
+          'Cung cấp hình ảnh, ý chính trực quan giúp nhóm dễ trao đổi và thống nhất',
+          'Hạn chế thảo luận giữa các thành viên',
+          'Không cần khâu thiết kế hay sắp xếp ý'
+        ],
+        answerIndex: 1,
+        explanation: 'Slide trực quan giúp các thành viên cùng nhìn rõ cấu trúc ý tưởng, hình ảnh và dữ liệu khi thảo luận, báo cáo nhóm.'
+      },
+      {
+        id: 'mcq-25',
+        code: 'Câu 25',
+        type: 'mcq',
+        topic: 'Sơ đồ tư duy trực tuyến',
+        prompt: 'Ưu điểm nổi bật của sơ đồ tư duy trực tuyến khi làm việc nhóm là gì?',
+        options: [
+          'Các thành viên có thể cùng truy cập và chỉnh sửa trên cùng sơ đồ',
+          'Hoạt động hoàn toàn không cần kết nối mạng',
+          'Tự động sửa mọi lỗi chính tả trong mọi ngôn ngữ',
+          'Không hỗ trợ đính kèm tệp hay liên kết'
+        ],
+        answerIndex: 0,
+        explanation: 'Sơ đồ tư duy trực tuyến hỗ trợ làm việc nhóm đồng thời, chia sẻ liên kết nhanh chóng và cập nhật tức thì.'
+      },
+      {
+        id: 'mcq-26',
+        code: 'Câu 26',
+        type: 'mcq',
+        topic: 'Nguyên tắc tạo bài trình chiếu',
+        prompt: 'Điều nào KHÔNG nên áp dụng khi thiết kế bài trình chiếu?',
+        options: [
+          'Dùng hình ảnh minh họa sắc nét, phù hợp nội dung',
+          'Sắp xếp các ý theo trình tự logic',
+          'Sử dụng phông chữ cầu kỳ, rối mắt, khó đọc',
+          'Giữ nội dung ngắn gọn, nêu bật ý chính'
+        ],
+        answerIndex: 2,
+        explanation: 'Phông chữ quá rườm rà làm giảm khả năng đọc nhanh trên màn chiếu; cần ưu tiên kiểu chữ rõ ràng, dễ nhìn.'
+      },
+      {
+        id: 'mcq-27',
+        code: 'Câu 27',
+        type: 'mcq',
+        topic: 'Đính kèm dữ liệu sơ đồ tư duy',
+        prompt: 'Hạn chế đáng kể của sơ đồ tư duy khi không đính kèm thêm tài liệu/dữ liệu mở rộng là gì?',
+        options: [
+          'Thiếu thông tin chi tiết hoặc bằng chứng minh họa sâu cho từng nhánh',
+          'Người xem không thể hiểu được cấu trúc sơ đồ',
+          'Hoàn toàn không thể chia sẻ tệp cho người khác',
+          'Không thể mở lại để chỉnh sửa về sau'
+        ],
+        answerIndex: 0,
+        explanation: 'Nhánh sơ đồ tư duy thường ngắn gọn; nếu không đính kèm tệp/ghi chú/liên kết thì sẽ thiếu dữ liệu chi tiết khi cần tra cứu sâu.'
+      },
+      {
+        id: 'mcq-28',
+        code: 'Câu 28',
+        type: 'mcq',
+        topic: 'Chèn liên kết vào sơ đồ tư duy',
+        prompt: 'Khi gắn đường liên kết vào sơ đồ tư duy (ví dụ trên MindMaple), thao tác hoàn tất thường là:',
+        options: [
+          'Chỉ nhấp biểu tượng Hyperlink rồi thoát ngay không nhập địa chỉ',
+          'Nhập/dán địa chỉ liên kết vào ô liên kết (Link to) và xác nhận OK',
+          'Chọn mục Attachment rồi mở tệp đính kèm',
+          'Sao chép toàn bộ nội dung trang web dán thành nhánh chính'
+        ],
+        answerIndex: 1,
+        explanation: 'Sau khi chọn chức năng chèn liên kết, ta nhập/dán địa chỉ URL hoặc đường dẫn vào ô liên kết và nhấn OK để lưu.'
+      },
+      {
+        id: 'mcq-29',
+        code: 'Câu 29',
+        type: 'mcq',
+        topic: 'Đính kèm tệp vào sơ đồ tư duy',
+        prompt: 'Để đính kèm một tệp tài liệu trực tiếp vào sơ đồ tư duy, ta sử dụng chức năng nào?',
+        options: [
+          'Hyperlink (đường liên kết)',
+          'Attachment (đính kèm tệp)',
+          'Video',
+          'Audio'
+        ],
+        answerIndex: 1,
+        explanation: 'Chức năng Attachment cho phép gắn tệp tin trực tiếp vào nhánh của sơ đồ tư duy để mở nhanh khi cần.'
+      },
+      {
+        id: 'mcq-30',
+        code: 'Câu 30',
+        type: 'mcq',
+        topic: 'Chèn video vào bài trình chiếu',
+        prompt: 'Trong phần mềm trình chiếu (PowerPoint), để chèn tệp video lưu sẵn trên máy tính vào slide, ta chọn:',
+        options: [
+          'Insert → Video → Online Video',
+          'Insert → Video → Video on My PC / This Device',
+          'Design → Slide Size',
+          'Transitions → Morph'
+        ],
+        answerIndex: 1,
+        explanation: 'Để lấy video từ bộ nhớ thiết bị hiện tại, ta vào thẻ Insert → Video và chọn tùy chọn video từ thiết bị (This Device / My PC).'
+      },
+
+      // ==================== PHẦN ĐÚNG / SAI (CÂU 1 - CÂU 3) ====================
+      {
+        id: 'tf-1',
+        code: 'Đ/S Câu 1',
+        type: 'tf',
+        topic: 'Mục đích chính của phần mềm mô phỏng',
+        prompt: 'Phần mềm mô phỏng là công cụ linh hoạt trong nhiều tình huống. Hãy đánh giá từng nhận định về MỤC ĐÍCH CHÍNH của phần mềm mô phỏng:',
+        statements: [
+          {
+            label: 'a',
+            text: 'Phân tích các yếu tố tác động đến hệ thống và đánh giá hiệu quả của các phương án/giải pháp.',
+            correct: true,
+            explanation: 'Đúng. Mô phỏng giúp khảo sát biến số ảnh hưởng và so sánh hiệu quả các phương án trước khi áp dụng.'
+          },
+          {
+            label: 'b',
+            text: 'Mục đích chính là thay thế hoàn toàn mọi bản vẽ kỹ thuật 2D để kỹ sư không cần vẽ 2D nữa.',
+            correct: false,
+            explanation: 'Sai. Mô phỏng không thay thế hoàn toàn bản vẽ kỹ thuật 2D; bản vẽ 2D vẫn giữ vai trò quan trọng trong tiêu chuẩn và gia công.'
+          },
+          {
+            label: 'c',
+            text: 'Mục đích chính là bảo vệ môi trường thông qua việc cắt giảm nguyên liệu thô trong sản xuất.',
+            correct: false,
+            explanation: 'Sai. Giảm nguyên liệu thô hay bảo vệ môi trường có thể là tác động gián tiếp tích cực, không phải mục đích cốt lõi định nghĩa phần mềm mô phỏng.'
+          },
+          {
+            label: 'd',
+            text: 'Dự đoán kết quả vận hành của một quá trình hoặc hệ thống trước khi triển khai ngoài thực tế.',
+            correct: true,
+            explanation: 'Đúng. Dự đoán hành vi và kết quả hệ thống trong môi trường giả lập trước khi làm thật là mục đích cốt lõi của mô phỏng.'
+          }
+        ]
+      },
+      {
+        id: 'tf-2',
+        code: 'Đ/S Câu 2',
+        type: 'tf',
+        topic: 'Lợi ích của phần mềm mô phỏng',
+        prompt: 'Phần mềm mô phỏng được dùng rộng rãi từ thiết kế đến đào tạo nhờ tái hiện tình huống trực quan. Hãy đánh giá từng nhận định về LỢI ÍCH của phần mềm mô phỏng:',
+        statements: [
+          {
+            label: 'a',
+            text: 'Giúp phát hiện sớm lỗi thiết kế tiềm ẩn trước khi sản xuất, giảm rủi ro và nâng cao độ tin cậy sản phẩm.',
+            correct: true,
+            explanation: 'Đúng. Phát hiện sai sót trên mô hình ảo sớm giúp tiết kiệm chi phí sửa chữa và tăng độ an toàn, tin cậy.'
+          },
+          {
+            label: 'b',
+            text: 'Cho phép tương tác trực tiếp với mô hình (như mô hình 3D), giúp hiểu sâu hơn cấu tạo và cách vận hành.',
+            correct: true,
+            explanation: 'Đúng. Tương tác trực quan giúp người học và người thiết kế nắm bắt cơ chế hoạt động dễ dàng hơn.'
+          },
+          {
+            label: 'c',
+            text: 'Giúp tiết kiệm chi phí vì có thể thay thế hoàn toàn 100% mọi thử nghiệm thực tế.',
+            correct: false,
+            explanation: 'Sai. Mô phỏng giảm số lần thử nghiệm tốn kém hoặc nguy hiểm, nhưng không thể thay thế hoàn toàn mọi kiểm nghiệm thực tế.'
+          },
+          {
+            label: 'd',
+            text: 'Có thể tạo ra sản phẩm vật lý ngoài đời thực mà không cần đến quy trình sản xuất.',
+            correct: false,
+            explanation: 'Sai. Phần mềm mô phỏng chỉ tạo mô hình/dữ liệu trên máy tính, vẫn cần quy trình chế tạo/sản xuất để tạo sản phẩm thật.'
+          }
+        ]
+      },
+      {
+        id: 'tf-3',
+        code: 'Đ/S Câu 3',
+        type: 'tf',
+        topic: 'Xác định mục tiêu khi trình bày thông tin',
+        prompt: 'Khi trao đổi và trình bày thông tin, việc xác định mục tiêu đóng vai trò định hướng. Hãy đánh giá từng quan điểm về MỤC TIÊU trình bày thông tin:',
+        statements: [
+          {
+            label: 'a',
+            text: 'Mục tiêu rõ ràng giúp định hướng nội dung và cấu trúc cho toàn bộ bài trình bày.',
+            correct: true,
+            explanation: 'Đúng. Xác định rõ mục tiêu giúp chọn đúng thông tin trọng tâm và giữ mạch trình bày thống nhất.'
+          },
+          {
+            label: 'b',
+            text: 'Mục tiêu chỉ cần nghĩ ra ngay trước lúc bước lên trình bày chứ không cần xác định từ khâu chuẩn bị.',
+            correct: false,
+            explanation: 'Sai. Mục tiêu cần được xác định ngay từ đầu để định hướng việc thu thập dữ liệu, thiết kế slide và cách diễn đạt.'
+          },
+          {
+            label: 'c',
+            text: 'Đặt càng nhiều mục tiêu rời rạc thì bài thuyết trình càng tự động toàn diện và hiệu quả.',
+            correct: false,
+            explanation: 'Sai. Quá nhiều mục tiêu dàn trải dễ làm bài trình bày loãng ý, dài dòng và khó tập trung vào thông điệp chính.'
+          },
+          {
+            label: 'd',
+            text: 'Mục tiêu trình bày có ảnh hưởng trực tiếp đến cách thức tổ chức và trình bày thông tin.',
+            correct: true,
+            explanation: 'Đúng. Tùy mục tiêu (thuyết phục, hướng dẫn, báo cáo tổng quan hay thảo luận) mà cách trình bày sẽ được điều chỉnh phù hợp.'
+          }
+        ]
+      }
+    ];
+
+    /**
+     * Trạng thái ứng dụng:
+     * - mode: 'all' | 'mcq' | 'tf' | 'shuffle'
+     * - onlyWrongFilter: boolean (đang ở chế độ chỉ xem lại câu sai hay không)
+     * - shuffledOrder: mảng ID câu hỏi khi chọn chế độ đảo ngẫu nhiên
+     * - currentIndex: chỉ số câu hỏi hiện tại trong danh sách đang hiển thị
+     * - answers: map { [questionId]: { selectedIndex?: number, tfChoices?: { [label]: boolean } } }
+     */
+    const state = {
+      mode: 'all',
+      onlyWrongFilter: false,
+      shuffledOrder: [],
+      currentIndex: 0,
+      answers: {}
+    };
+
+    // Tham chiếu các phần tử DOM chính
+    const els = {
+      statCorrect: document.getElementById('stat-correct'),
+      statWrong: document.getElementById('stat-wrong'),
+      statAnswered: document.getElementById('stat-answered'),
+      statTotal: document.getElementById('stat-total'),
+      progressBar: document.getElementById('progress-bar'),
+      wrongBadge: document.getElementById('wrong-badge'),
+      modeButtons: document.querySelectorAll('.mode-btn'),
+      btnReviewWrong: document.getElementById('btn-review-wrong'),
+      btnReset: document.getElementById('btn-reset'),
+      statusBanner: document.getElementById('status-banner'),
+      questionJumper: document.getElementById('question-jumper'),
+      quizCard: document.getElementById('quiz-card'),
+      btnPrev: document.getElementById('btn-prev'),
+      btnNext: document.getElementById('btn-next'),
+      currentIndexLabel: document.getElementById('current-index-label'),
+      filteredCountLabel: document.getElementById('filtered-count-label')
+    };
+
+    /**
+     * Đảo ngẫu nhiên mảng bằng thuật toán Fisher-Yates
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Đánh giá trạng thái trả lời của một câu hỏi:
+     * - status: 'unanswered' | 'partial' | 'correct' | 'wrong'
+     *   + Với trắc nghiệm (mcq): chọn xong là 'correct' hoặc 'wrong'.
+     *   + Với Đúng/Sai (tf): mỗi nhận định (a, b, c, d) được tính điểm riêng hoặc toàn bộ 4 ý.
+     *     Để trực quan và bám sát cách chấm câu Đúng/Sai, ta theo dõi từng ý đã chọn;
+     *     câu Đ/S được coi là "hoàn tất" khi đủ 4 ý, và tính số ý đúng/sai riêng lẻ.
+     */
+    function evaluateQuestion(q) {
+      const record = state.answers[q.id];
+      if (!record) {
+        return { status: 'unanswered', isCompleted: false, isFullyCorrect: false, correctParts: 0, wrongParts: 0, totalParts: q.type === 'tf' ? q.statements.length : 1 };
+      }
+
+      if (q.type === 'mcq') {
+        const isCorrect = record.selectedIndex === q.answerIndex;
+        return {
+          status: isCorrect ? 'correct' : 'wrong',
+          isCompleted: true,
+          isFullyCorrect: isCorrect,
+          correctParts: isCorrect ? 1 : 0,
+          wrongParts: isCorrect ? 0 : 1,
+          totalParts: 1
+        };
+      }
+
+      // Câu hỏi Đúng / Sai gồm nhiều mệnh đề (a, b, c, d)
+      const choices = record.tfChoices || {};
+      let correctParts = 0;
+      let wrongParts = 0;
+      let answeredParts = 0;
+
+      for (const st of q.statements) {
+        if (typeof choices[st.label] === 'boolean') {
+          answeredParts++;
+          if (choices[st.label] === st.correct) {
+            correctParts++;
+          } else {
+            wrongParts++;
+          }
+        }
+      }
+
+      const isCompleted = answeredParts === q.statements.length;
+      const isFullyCorrect = isCompleted && wrongParts === 0;
+
+      let status = 'unanswered';
+      if (isCompleted) {
+        status = isFullyCorrect ? 'correct' : 'wrong';
+      } else if (answeredParts > 0) {
+        status = 'partial';
+      }
+
+      return {
+        status,
+        isCompleted,
+        isFullyCorrect,
+        correctParts,
+        wrongParts,
+        totalParts: q.statements.length
+      };
+    }
+
+    /**
+     * Tính toán tổng điểm toàn bộ ngân hàng câu hỏi
+     */
+    function computeOverallStats() {
+      let correctCount = 0;
+      let wrongCount = 0;
+      let answeredQuestions = 0;
+
+      for (const q of QUESTION_BANK) {
+        const ev = evaluateQuestion(q);
+        if (q.type === 'mcq') {
+          if (ev.isCompleted) {
+            answeredQuestions++;
+            if (ev.isFullyCorrect) correctCount++;
+            else wrongCount++;
+          }
+        } else {
+          // Với Đúng/Sai, cộng theo từng nhận định (a, b, c, d) để phản ánh chính xác từng ý làm đúng/sai
+          const choices = (state.answers[q.id] && state.answers[q.id].tfChoices) || {};
+          const doneInQ = Object.keys(choices).length;
+          if (doneInQ > 0) {
+            answeredQuestions += doneInQ;
+            correctCount += ev.correctParts;
+            wrongCount += ev.wrongParts;
+          }
+        }
+      }
+
+      // Tổng số mục đánh giá: 30 câu trắc nghiệm + (3 câu Đ/S * 4 ý = 12 ý) = 42 mục
+      const totalItems = QUESTION_BANK.reduce((acc, q) => acc + (q.type === 'tf' ? q.statements.length : 1), 0);
+
+      // Danh sách câu hỏi có ít nhất 1 lỗi sai (để lọc "Xem lại câu sai")
+      const wrongQuestions = QUESTION_BANK.filter(q => evaluateQuestion(q).wrongParts > 0);
+
+      return {
+        correctCount,
+        wrongCount,
+        answeredQuestions,
+        totalItems,
+        wrongQuestions
+      };
+    }
+
+    /**
+     * Trả về danh sách câu hỏi hiện tại theo chế độ và bộ lọc câu sai
+     */
+    function getActiveQuestions() {
+      let baseList = [];
+
+      if (state.mode === 'mcq') {
+        baseList = QUESTION_BANK.filter(q => q.type === 'mcq');
+      } else if (state.mode === 'tf') {
+        baseList = QUESTION_BANK.filter(q => q.type === 'tf');
+      } else if (state.mode === 'shuffle') {
+        const orderMap = new Map(QUESTION_BANK.map(q => [q.id, q]));
+        baseList = state.shuffledOrder.map(id => orderMap.get(id)).filter(Boolean);
+      } else {
+        baseList = [...QUESTION_BANK];
+      }
+
+      if (state.onlyWrongFilter) {
+        baseList = baseList.filter(q => evaluateQuestion(q).wrongParts > 0);
+      }
+
+      return baseList;
+    }
+
+    /**
+     * Hiển thị banner thông báo
+     */
+    function showBanner(message, type = 'info') {
+      els.statusBanner.classList.remove('hidden', 'bg-indigo-50', 'text-indigo-800', 'border-indigo-200', 'bg-amber-50', 'text-amber-800', 'border-amber-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      if (type === 'warning') {
+        els.statusBanner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      } else if (type === 'success') {
+        els.statusBanner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else {
+        els.statusBanner.classList.add('bg-indigo-50', 'text-indigo-800', 'border-indigo-200');
+      }
+      els.statusBanner.innerHTML = message;
+    }
+
+    function hideBanner() {
+      els.statusBanner.classList.add('hidden');
+      els.statusBanner.innerHTML = '';
+    }
+
+    /**
+     * Cập nhật giao diện nút chế độ
+     */
+    function renderModeButtons() {
+      els.modeButtons.forEach(btn => {
+        const isActive = btn.dataset.mode === state.mode;
+        if (isActive) {
+          btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border bg-indigo-600 text-white border-indigo-600 shadow-xs transition cursor-pointer';
+        } else {
+          btn.className = 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition cursor-pointer';
+        }
+      });
+
+      if (state.onlyWrongFilter) {
+        els.btnReviewWrong.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 text-white border border-amber-600 hover:bg-amber-700 transition cursor-pointer flex items-center gap-1.5 shadow-xs';
+      } else {
+        els.btnReviewWrong.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer flex items-center gap-1.5';
+      }
+    }
+
+    /**
+     * Cập nhật thống kê trên thanh đầu trang và thanh tiến trình
+     */
+    function renderStats() {
+      const stats = computeOverallStats();
+      els.statCorrect.textContent = stats.correctCount;
+      els.statWrong.textContent = stats.wrongCount;
+      els.statAnswered.textContent = stats.answeredQuestions;
+      els.statTotal.textContent = stats.totalItems;
+      els.wrongBadge.textContent = stats.wrongQuestions.length;
+
+      const percent = stats.totalItems > 0 ? Math.round((stats.answeredQuestions / stats.totalItems) * 100) : 0;
+      els.progressBar.style.width = `${percent}%`;
+    }
+
+    /**
+     * Render thanh chọn nhanh câu hỏi
+     */
+    function renderJumper(activeList) {
+      els.questionJumper.innerHTML = '';
+      if (activeList.length === 0) {
+        els.questionJumper.innerHTML = '<span class="text-xs text-slate-400 italic">Không có câu hỏi nào trong bộ lọc hiện tại.</span>';
+        return;
+      }
+
+      activeList.forEach((q, idx) => {
+        const ev = evaluateQuestion(q);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = idx + 1;
+        btn.title = `${q.code} — ${q.topic}`;
+
+        let classes = 'w-8 h-8 rounded-lg text-xs font-semibold shrink-0 border transition cursor-pointer ';
+        const isCurrent = idx === state.currentIndex;
+
+        if (ev.status === 'correct') {
+          classes += 'bg-emerald-100 text-emerald-800 border-emerald-300 ';
+        } else if (ev.status === 'wrong') {
+          classes += 'bg-rose-100 text-rose-800 border-rose-300 ';
+        } else if (ev.status === 'partial') {
+          classes += 'bg-amber-100 text-amber-800 border-amber-300 ';
+        } else {
+          classes += 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 ';
+        }
+
+        if (isCurrent) {
+          classes += 'ring-2 ring-indigo-600 ring-offset-1 font-bold';
+        }
+
+        btn.className = classes;
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderAll();
+        });
+        els.questionJumper.appendChild(btn);
+      });
+    }
+
+    /**
+     * Render thẻ câu hỏi chính (Trắc nghiệm hoặc Đúng/Sai)
+     */
+    function renderQuestionCard(activeList) {
+      if (activeList.length === 0) {
+        els.quizCard.innerHTML = `
+          <div class="text-center py-10 space-y-3">
+            <div class="text-3xl">🎉</div>
+            <h2 class="text-lg font-bold text-slate-800">
+              ${state.onlyWrongFilter ? 'Hiện chưa có câu nào làm sai!' : 'Không tìm thấy câu hỏi phù hợp'}
+            </h2>
+            <p class="text-sm text-slate-500 max-w-md mx-auto">
+              ${state.onlyWrongFilter
+                ? 'Tuyệt vời! Bạn chưa có lỗi sai nào hoặc đã trả lời đúng các câu trong chế độ này.'
+                : 'Hãy thử chuyển sang chế độ khác hoặc nhấn Làm lại từ đầu.'}
+            </p>
+            ${state.onlyWrongFilter ? `
+              <button type="button" id="btn-exit-wrong-filter" class="mt-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer">
+                Quay lại danh sách câu hỏi
+              </button>
+            ` : ''}
+          </div>
+        `;
+        const exitBtn = document.getElementById('btn-exit-wrong-filter');
+        if (exitBtn) {
+          exitBtn.addEventListener('click', () => {
+            state.onlyWrongFilter = false;
+            state.currentIndex = 0;
+            hideBanner();
+            renderAll();
+          });
+        }
+        return;
+      }
+
+      if (state.currentIndex >= activeList.length) {
+        state.currentIndex = activeList.length - 1;
+      }
+
+      const q = activeList[state.currentIndex];
+      const record = state.answers[q.id] || {};
+      const ev = evaluateQuestion(q);
+
+      const typeBadge = q.type === 'mcq'
+        ? '<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Trắc nghiệm 1 đáp án</span>'
+        : '<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">Nhận định Đúng / Sai</span>';
+
+      let bodyHtml = '';
+
+      if (q.type === 'mcq') {
+        const letters = ['A', 'B', 'C', 'D'];
+        const hasAnswered = typeof record.selectedIndex === 'number';
+
+        const optionsHtml = q.options.map((optText, idx) => {
+          const isSelected = record.selectedIndex === idx;
+          const isRightOption = q.answerIndex === idx;
+
+          let cardStyle = 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-800';
+          let badgeStyle = 'bg-slate-100 text-slate-700 border-slate-200';
+          let statusTag = '';
+
+          if (hasAnswered) {
+            if (isRightOption) {
+              cardStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-950 shadow-2xs';
+              badgeStyle = 'bg-emerald-600 text-white border-emerald-600';
+              statusTag = '<span class="ml-auto text-xs font-bold text-emerald-700 shrink-0">Đáp án đúng</span>';
+            } else if (isSelected) {
+              cardStyle = 'border-rose-500 bg-rose-50/80 text-rose-950';
+              badgeStyle = 'bg-rose-600 text-white border-rose-600';
+              statusTag = '<span class="ml-auto text-xs font-bold text-rose-700 shrink-0">Bạn chọn</span>';
+            } else {
+              cardStyle = 'border-slate-200 bg-slate-50/60 text-slate-500 opacity-80';
+            }
+          }
+
+          return `
+            <button
+              type="button"
+              data-option-index="${idx}"
+              ${hasAnswered ? 'disabled' : ''}
+              class="option-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-center gap-3.5 ${cardStyle} ${hasAnswered ? 'cursor-default' : 'cursor-pointer'}"
+            >
+              <span class="w-8 h-8 rounded-lg border font-bold text-sm flex items-center justify-center shrink-0 ${badgeStyle}">
+                ${letters[idx]}
+              </span>
+              <span class="text-sm sm:text-base font-medium leading-snug flex-1">${optText}</span>
+              ${statusTag}
+            </button>
+          `;
+        }).join('');
+
+        const feedbackHtml = hasAnswered ? `
+          <div class="mt-5 p-4 rounded-xl border ${ev.isFullyCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}">
+            <div class="font-bold text-sm sm:text-base mb-1 flex items-center gap-2">
+              <span>${ev.isFullyCorrect ? '✓ Chính xác!' : '✕ Chưa chính xác'}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${ev.isFullyCorrect ? 'bg-emerald-200/70 text-emerald-900' : 'bg-rose-200/70 text-rose-900'}">
+                Đáp án: ${letters[q.answerIndex]}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed opacity-95">${q.explanation}</p>
+          </div>
+        ` : '';
+
+        bodyHtml = `
+          <div class="space-y-2.5 mt-4">${optionsHtml}</div>
+          ${feedbackHtml}
+        `;
+      } else {
+        // Câu hỏi Đúng / Sai gồm 4 nhận định a, b, c, d
+        const choices = record.tfChoices || {};
+
+        const statementsHtml = q.statements.map(st => {
+          const userVal = choices[st.label];
+          const picked = typeof userVal === 'boolean';
+          const isStCorrect = picked && userVal === st.correct;
+
+          const trueBtnClass = picked && userVal === true
+            ? (st.correct === true
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+              : 'bg-rose-600 text-white border-rose-600 shadow-2xs')
+            : (!picked && st.correct === true && false
+              ? ''
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50');
+
+          const falseBtnClass = picked && userVal === false
+            ? (st.correct === false
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+              : 'bg-rose-600 text-white border-rose-600 shadow-2xs')
+            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+
+          const stFeedback = picked ? `
+            <div class="mt-3 pt-2.5 border-t ${isStCorrect ? 'border-emerald-200/80 text-emerald-900' : 'border-rose-200/80 text-rose-900'} text-xs sm:text-sm">
+              <span class="font-bold">${isStCorrect ? '✓ Đúng' : '✕ Sai'}</span>
+              <span class="mx-1.5">•</span>
+              <span>Đáp án chuẩn: <strong>${st.correct ? 'Đúng' : 'Sai'}</strong></span>
+              <p class="mt-1 leading-relaxed">${st.explanation}</p>
+            </div>
+          ` : '';
+
+          const containerBorder = picked
+            ? (isStCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40')
+            : 'border-slate-200 bg-slate-50/50';
+
+          return `
+            <div class="p-4 rounded-xl border ${containerBorder} transition">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-sm sm:text-base text-slate-800 leading-relaxed flex-1">
+                  <strong class="text-indigo-700 mr-1.5">${st.label})</strong>${st.text}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-tf-label="${st.label}"
+                    data-tf-value="true"
+                    class="tf-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${trueBtnClass}"
+                  >
+                    Đúng
+                  </button>
+                  <button
+                    type="button"
+                    data-tf-label="${st.label}"
+                    data-tf-value="false"
+                    class="tf-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${falseBtnClass}"
+                  >
+                    Sai
+                  </button>
+                </div>
+              </div>
+              ${stFeedback}
+            </div>
+          `;
+        }).join('');
+
+        const summaryBadge = ev.isCompleted
+          ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${ev.isFullyCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+               Hoàn tất: ${ev.correctParts}/${ev.totalParts} ý đúng
+             </span>`
+          : '';
+
+        bodyHtml = `
+          <div class="flex items-center justify-between mt-4 mb-2">
+            <span class="text-xs text-slate-500">Chọn Đúng hoặc Sai cho từng nhận định bên dưới:</span>
+            ${summaryBadge}
+          </div>
+          <div class="space-y-3">${statementsHtml}</div>
+        `;
+      }
+
+      els.quizCard.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">${q.code}</span>
+            ${typeBadge}
+            <span class="text-xs font-medium text-slate-500">Chủ đề: ${q.topic}</span>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">#${state.currentIndex + 1}</span>
+        </div>
+
+        <h2 class="mt-4 text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+          ${q.prompt}
+        </h2>
+
+        ${bodyHtml}
+      `;
+
+      // Gắn sự kiện chọn đáp án trắc nghiệm
+      if (q.type === 'mcq') {
+        els.quizCard.querySelectorAll('[data-option-index]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (typeof state.answers[q.id]?.selectedIndex === 'number') return;
+            const selectedIndex = Number(btn.dataset.optionIndex);
+            state.answers[q.id] = { selectedIndex };
+            renderAll();
+          });
+        });
+      } else {
+        // Gắn sự kiện chọn Đúng / Sai cho từng mệnh đề
+        els.quizCard.querySelectorAll('.tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const label = btn.dataset.tfLabel;
+            const val = btn.dataset.tfValue === 'true';
+            const prevChoices = (state.answers[q.id] && state.answers[q.id].tfChoices) || {};
+            state.answers[q.id] = {
+              tfChoices: {
+                ...prevChoices,
+                [label]: val
+              }
+            };
+            renderAll();
+          });
+        });
+      }
+    }
+
+    /**
+     * Cập nhật nút điều hướng Trước / Sau và nhãn chỉ số
+     */
+    function renderNavigation(activeList) {
+      const total = activeList.length;
+      els.filteredCountLabel.textContent = total;
+      els.currentIndexLabel.textContent = total === 0 ? 0 : state.currentIndex + 1;
+
+      els.btnPrev.disabled = total === 0 || state.currentIndex <= 0;
+      els.btnNext.disabled = total === 0 || state.currentIndex >= total - 1;
+    }
+
+    /**
+     * Render toàn bộ giao diện theo trạng thái hiện tại
+     */
+    function renderAll() {
+      renderModeButtons();
+      renderStats();
+      const activeList = getActiveQuestions();
+      renderJumper(activeList);
+      renderQuestionCard(activeList);
+      renderNavigation(activeList);
+    }
+
+    // ==================== SỰ KIỆN ĐIỀU KHIỂN ====================
+
+    // Chuyển chế độ luyện tập
+    els.modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const selectedMode = btn.dataset.mode;
+        state.mode = selectedMode;
+        state.onlyWrongFilter = false;
+        state.currentIndex = 0;
+
+        if (selectedMode === 'shuffle') {
+          state.shuffledOrder = shuffleArray(QUESTION_BANK.map(q => q.id));
+          showBanner('Đã đảo ngẫu nhiên thứ tự toàn bộ câu hỏi. Chúc bạn ôn tập hiệu quả!', 'info');
+        } else {
+          hideBanner();
+        }
+        renderAll();
+      });
+    });
+
+    // Bật/tắt chế độ xem lại các câu đã làm sai
+    els.btnReviewWrong.addEventListener('click', () => {
+      const stats = computeOverallStats();
+      if (!state.onlyWrongFilter && stats.wrongQuestions.length === 0) {
+        showBanner('Chưa có câu hỏi nào trả lời sai để ôn lại.', 'success');
+        return;
+      }
+
+      state.onlyWrongFilter = !state.onlyWrongFilter;
+      state.currentIndex = 0;
+
+      if (state.onlyWrongFilter) {
+        showBanner('Đang hiển thị các câu có đáp án sai để bạn ôn lại.', 'warning');
+      } else {
+        hideBanner();
+      }
+      renderAll();
+    });
+
+    // Đặt lại toàn bộ tiến độ với xác nhận ngay trên banner (không dùng confirm())
+    let resetConfirmPending = false;
+    els.btnReset.addEventListener('click', () => {
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        showBanner(`
+          <span>Bạn có chắc muốn xóa toàn bộ điểm số và làm lại từ đầu không?</span>
+          <span class="flex items-center gap-2">
+            <button type="button" id="confirm-reset-yes" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold text-xs hover:bg-rose-700 cursor-pointer">Xác nhận làm lại</button>
+            <button type="button" id="confirm-reset-no" class="px-3 py-1 rounded-lg bg-white text-slate-700 border border-slate-300 font-semibold text-xs hover:bg-slate-50 cursor-pointer">Hủy</button>
+          </span>
+        `, 'warning');
+
+        document.getElementById('confirm-reset-yes')?.addEventListener('click', () => {
+          state.answers = {};
+          state.currentIndex = 0;
+          state.onlyWrongFilter = false;
+          if (state.mode === 'shuffle') {
+            state.shuffledOrder = shuffleArray(QUESTION_BANK.map(q => q.id));
+          }
+          resetConfirmPending = false;
+          hideBanner();
+          renderAll();
+        });
+
+        document.getElementById('confirm-reset-no')?.addEventListener('click', () => {
+          resetConfirmPending = false;
+          hideBanner();
+        });
+      } else {
+        resetConfirmPending = false;
+        hideBanner();
+      }
+    });
+
+    // Nút câu trước / câu tiếp
+    els.btnPrev.addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderAll();
+      }
+    });
+
+    els.btnNext.addEventListener('click', () => {
+      const activeList = getActiveQuestions();
+      if (state.currentIndex < activeList.length - 1) {
+        state.currentIndex++;
+        renderAll();
+      }
+    });
+
+    // Phím tắt: 1-4 / A-D để chọn đáp án trắc nghiệm, ArrowRight / Enter để sang câu tiếp, ArrowLeft để về câu trước
+    document.addEventListener('keydown', (e) => {
+      // Bỏ qua khi người dùng đang gõ vào ô nhập liệu (nếu có)
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const activeList = getActiveQuestions();
+      if (activeList.length === 0) return;
+
+      const currentQ = activeList[state.currentIndex];
+      const key = e.key.toLowerCase();
+
+      if (currentQ && currentQ.type === 'mcq') {
+        const keyMap = {
+          '1': 0, 'a': 0,
+          '2': 1, 'b': 1,
+          '3': 2, 'c': 2,
+          '4': 3, 'd': 3
+        };
+        if (key in keyMap) {
+          const idx = keyMap[key];
+          if (typeof state.answers[currentQ.id]?.selectedIndex !== 'number') {
+            e.preventDefault();
+            state.answers[currentQ.id] = { selectedIndex: idx };
+            renderAll();
+          }
+          return;
+        }
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        if (state.currentIndex < activeList.length - 1) {
+          e.preventDefault();
+          state.currentIndex++;
+          renderAll();
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (state.currentIndex > 0) {
+          e.preventDefault();
+          state.currentIndex--;
+          renderAll();
+        }
+      }
+    });
+
+    // linging 
+    renderAll();
+  </script>
+</body>
+</html>
